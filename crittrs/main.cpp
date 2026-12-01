@@ -992,7 +992,7 @@ int main() {
 #endif
 	while (true)
 	{
-		if (query("quickly simulate multiple instances?"))
+		if (query("quickly simulate multiple instances? this may be slightly innaccurate for some values."))
 		{
 			int a = intquery("first seed ");
 			int bb = intquery("number of generations per instance ");
@@ -1008,7 +1008,7 @@ int main() {
 				while (b.ff > 1)
 					if (b.step())
 						break;
-				cout << endl << "seed " << b.seed << " gen " << b.generation << endl << rgb(255, 0, 0, "avg round length = ") << b.tl / (double)b.generation << endl << rgb(0, 255, 0, "avg kills = ") << b.tk / (double)b.generation << endl << rgb(0, 0, 255, "avg dist traveled = ") << b.td / (double)b.generation << endl;
+				cout << endl << "seed " << b.seed << " gen " << 1000 << endl << rgb(255, 0, 0, "avg round length = ") << b.tl / 1000.0 << endl << rgb(0, 255, 0, "avg kills = ") << b.tk / 1000.0 << endl << rgb(0, 0, 255, "avg dist traveled = ") << b.td / 1000.0 << endl;
 
 			}
 		}
