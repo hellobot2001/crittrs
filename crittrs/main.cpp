@@ -27,13 +27,13 @@ public:
 2 - bone, +structure+1 hp, +0.5 external armor, +1 structure, -1 function
 3 - spike, +structure+1 defense
 4 - teeth, +structure+1 attack
-5 - mover, +function+5 speed, 1 energy consumption
+5 - mover, +function+5 speed, 0.5 energy consumption
 6 - stomach, +function+1 food slot
-7 - eye, +(function+1)/2 internal sight, +function+1 external sight, 0.5 energy consumption
+7 - eye, +(function+1)/2 internal sight, +function+1 external sight
 8 - fat, +(2 * function)+10 energy store, -2 speed
-9 - muscle, +structure+1 hp, +function+1 speed, 0.5 energy consumption
-10 - heart, +function+3 hp, +2 function, 2 energy consumption
-11 - brain, +1 function to muscle, eye, and stomach, 5 energy consumption
+9 - muscle, +structure+1 hp, +function+1 speed, 0.25 energy consumption
+10 - heart, +function+3 hp, +2 function, 1 energy consumption
+11 - brain, +1 function to muscle, eye, and stomach, 2 energy consumption
 */
 bool query()
 {
@@ -217,14 +217,14 @@ public:
 					addFunc(1, i, f);
 					for (int x = 0; x < (2 * size) + 1; x++)
 						for (int y = 0; y < (2 * size) + 1; y++)
-							if (getTile(x, y).ID == 6 || getTile(x, y).ID == 5)
+							if (getTile(x, y).ID == 9 || getTile(x, y).ID == 6 || getTile(x, y).ID == 5)
 								getTile(x, y).function++;
 				}
 				else if (getTile(i, f).ID == 11)
 				{
 					for (int x = 0; x < (2 * size) + 1; x++)
 						for (int y = 0; y < (2 * size) + 1; y++)
-							if (getTile(x, y).ID == 7 || getTile(x, y).ID == 9)
+							if (getTile(x, y).ID == 5 || getTile(x, y).ID == 6 || getTile(x, y).ID == 7 || getTile(x, y).ID == 9)
 								getTile(x, y).function++;
 				}
 		//3: main stats pass
@@ -240,7 +240,7 @@ public:
 					maxhp += 1 + getTile(i, f).structure;
 					if (getNumEmpty(i, f) >= 3)
 						armor += 0.5;
-					spd--;
+					spd -= 0.5;
 				}
 				else if (getTile(i, f).ID == 3) // spike ^^
 				{
@@ -248,7 +248,7 @@ public:
 						def += getTile(i, f).structure + 1;
 					else
 						deathDMG += 1;
-					spd--;
+					spd -= 0.5;
 				}
 				else if (getTile(i, f).ID == 4) // tooth vv
 				{
@@ -256,18 +256,18 @@ public:
 						atk += getTile(i, f).structure + 2;
 					else
 						deathDMG += 1;
-					spd--;
+					spd -= 0.5;
 				}
 				else if (getTile(i, f).ID == 5) // mover ~~
 				{
-					spd += 10 + getTile(i, f).function;
-					nrg_cons++;
+					spd += 7 + getTile(i, f).function;
+					nrg_cons += 0.5;
 				}
 				else if (getTile(i, f).ID == 6) // stomach 66
 				{
 					for (int e = 0; e < 1 + (getTile(i, f).function / 2); e++)
 						stomach.push_back(0);
-					spd--;
+					spd -= 0.5;
 					max_energy += 2;
 				}
 				else if (getTile(i, f).ID == 7) // eye ()
@@ -276,8 +276,6 @@ public:
 						sight += 4 + (getTile(i, f).function);
 					else
 						sight += 2 + (getTile(i, f).function);
-					spd--;
-					nrg_cons += 0.5;
 				}
 				else if (getTile(i, f).ID == 8) // fat ░░
 				{
@@ -286,7 +284,7 @@ public:
 				}
 				else if (getTile(i, f).ID == 9) // muscle ▒▒
 				{
-					nrg_cons += 0.5;
+					nrg_cons += 0.25;
 					spd += 1 + (getTile(i, f).function / 2);
 					maxhp += 1 + (getTile(i, f).structure / 2);
 				}
@@ -300,7 +298,7 @@ public:
 				else if (getTile(i, f).ID == 11) // brain @@
 				{
 					spd--;
-					nrg_cons++;
+					nrg_cons += 2;
 				}
 		hp = maxhp;
 		energy = max_energy;
@@ -740,7 +738,7 @@ public:
 	{
 		for (int i = 0; i < zoo.size(); i++)
 		{
-			zoo[i].fitness = (sqrt(zoo[i].disttravelled) + zoo[i].age) * sqrt(1 + zoo[i].kills);
+			zoo[i].fitness = ((zoo[i].disttravelled) + zoo[i].age) * sqrt(1 + zoo[i].kills);
 			if (!zoo[i].dead)
 				zoo[i].fitness *= 2;
 		}
@@ -1021,3 +1019,4 @@ int main() {
 		}
 	}
 }
+//todo: make a menu that's easier to interact with
