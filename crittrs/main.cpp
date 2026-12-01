@@ -98,6 +98,11 @@ public:
 	int cd = 0;
 	int mind = 0; //0 = hostile (hunt visible), 1 = passive (wander aimlessly), 2 = cowardly (flee from visible)
 
+	int age = 0;
+	double fitness = 0;
+	int kills = 0;
+	int disttravelled = 0;
+
 	int r = rand() % 256;
 	int g = rand() % 256;
 	int b = rand() % 256;
@@ -141,6 +146,10 @@ public:
 		dead = false;
 		move = 0;
 		cd = 0;
+		age = 0;
+		fitness = 0;
+		kills = 0;
+		disttravelled = 0;
 		calcStats();
 	}
 	void operator=(const crittr& other)
@@ -167,6 +176,10 @@ public:
 		dead = false;
 		move = 0;
 		cd = 0;
+		age = 0;
+		fitness = 0;
+		kills = 0;
+		disttravelled = 0;
 		calcStats();
 	}
 	void setPos(int _x, int _y)
@@ -282,9 +295,9 @@ public:
 				else if (getTile(i, f).ID == 7) // eye ()
 				{
 					if (getNumEmpty(i, f) >= 3)
-						sight += 2 + (getTile(i, f).function);
+						sight += 4 + (getTile(i, f).function);
 					else
-						sight += 1 + (getTile(i, f).function / 2);
+						sight += 2 + (getTile(i, f).function);
 					spd--;
 					nrg_cons += 0.5;
 				}
@@ -418,7 +431,7 @@ public:
 					out = "@@";
 				else
 					out = "!!";
-				cout << out;
+				cout << rgb(r, g, b, out);
 			}
 			cout << endl;
 		}
@@ -431,14 +444,15 @@ public:
 			cout << "this critter runs from others." << endl;
 		else
 			cout << "I have genuinely no clue what this crittr does, I didn't program this in." << endl;
+		cout << "I am at (" << x << ", " << y << "), and ";
 		if (view)
 			cout << "I saw something at (" << tx << ", " << ty << ")!" << endl;
 		else
-			cout << "Heading to (" << tx << ", " << ty << ")..." << endl;
+			cout << "I am heading to (" << tx << ", " << ty << ")..." << endl;
 		cout << "hunger state: ";
 		for (int i = 0; i < stomach.size(); i++)
 			cout << stomach[i] << " ";
-		cout << endl;
+		cout << endl << "fitness: " << fitness << ", due to an age of " << age << ", a kill count of " << kills << " and " << disttravelled << " tiles traveled." << endl;
 		char k; cin >> k;
 	}
 	void hurt(int dmg)
@@ -455,12 +469,31 @@ public:
 			if (zoo[i].x == tx && zoo[i].y == ty && !zoo[i].dead)
 			{
 				zoo[i].hurt(atk - zoo[i].armor);
-				hurt(zoo[i].def - armor);
 				if (zoo[i].hp <= 0)
 				{
 					hurt(zoo[i].deathDMG);
 					for (int f = 0; f < stomach.size(); f++)
-						stomach[f] = 5;
+						if (stomach[f] == 0)
+						{
+							stomach[f] = 5;
+							break;
+						}
+					kills++;
+				}
+				else
+				{
+					hurt(zoo[i].def - armor);
+					if (hp <= 0)
+					{
+						zoo[i].hurt(deathDMG);
+						for (int f = 0; f < zoo[i].stomach.size(); f++)
+							if (zoo[i].stomach[f] == 0)
+							{
+								zoo[i].stomach[f] = 5;
+								break;
+							}
+						zoo[i].kills++;
+					}
 				}
 			}
 	}
@@ -502,17 +535,19 @@ public:
 		{
 			x += dx[min];
 			y += dy[min];
+			disttravelled++;
 		}
 		else if (max >= 0)
 		{
 			x += dx[max];
 			y += dy[max];
+			disttravelled++;
 		}
 	}
 	void target(int size)
 	{
 		int mult = (rand() % 3) - 1;
-		int maxdist = max(0, ceil(spd / 5.0));
+		int maxdist = max(0, ceil(spd / 5.0) + 1);
 		if (maxdist > 0)
 		{
 			tx = max(0, min(size, x + (mult * (rand() % maxdist))));
@@ -552,6 +587,7 @@ public:
 			dead = true;
 		if (!dead)
 		{
+			age++;
 			energy -= nrg_cons;
 			for (int i = 0; i < stomach.size(); i++)
 				if (stomach[i] > 0 && energy < max_energy)
@@ -575,6 +611,7 @@ public:
 				else
 					hp = maxhp;
 			}
+
 		}
 	}
 };
@@ -620,6 +657,89 @@ public:
 			ff = intquery("how many generations to skip?");
 		}
 	}
+	void rank()
+	{
+		for (int i = 0; i < zoo.size(); i++)
+		{
+			zoo[i].fitness = (zoo[i].disttravelled + zoo[i].age) * sqrt(1 + zoo[i].kills);
+			if (!zoo[i].dead)
+				zoo[i].fitness *= 2;
+		}
+	}
+	void rejuvinate()
+	{
+		int max = 0;
+		for (int f = 0; f < zoo.size(); f++)
+		{
+			if (zoo[f].fitness > zoo[max].fitness)
+				max = f;
+		}
+		vector<int> IDs;
+		IDs.push_back(max);
+		for (int i = 0; i < zoo.size() - 1; i++)
+		{
+			max = IDs[i];
+			int newmax = 0;
+			for (int f = 0; f < zoo.size(); f++)
+			{
+				if (zoo[f].fitness < zoo[max].fitness)
+				{
+					newmax = f;
+					break;
+				}
+			}
+			for (int f = 0; f < zoo.size(); f++)
+			{
+				bool bwe = true;
+				for (int e = 0; e < IDs.size(); e++)
+				{
+					if (IDs[e] == f)
+						bwe = false;
+				}
+				if (zoo[f].fitness <= zoo[max].fitness && zoo[f].fitness > zoo[newmax].fitness && bwe)
+				{
+					newmax = f;
+				}
+			}
+			IDs.push_back(newmax);
+		}
+		if (!skip && ff <= 0)
+		{
+			if (query("display all crittrs in order of fitness? there are " + to_string(zoo.size()) + " of them."))
+			{
+				for (int i = 0; i < zoo.size(); i++)
+				{
+					zoo[IDs[i]].print();
+				}
+			}
+		}
+		for (int i = 0; i < zoo.size(); i++)
+		{
+			zoo[i].age = 0;
+			zoo[i].kills = 0;
+			zoo[i].hp = zoo[i].maxhp;
+			zoo[i].energy = zoo[i].max_energy;
+			zoo[i].dead = false;
+			zoo[i].disttravelled = 0;
+			zoo[i].stomach = vector<int>(zoo[i].stomach.size(), 0);
+			zoo[i].view = false;
+			zoo[i].target(size);
+		}
+		int cnt = 0;
+		for (int i = IDs.size() - 1; i >= 0; i--)
+		{
+			if (cnt < zoo.size() / 2)
+			{
+				if (rand() % 64 <= i)
+				{
+					cnt++;
+					zoo[IDs[i]].dead = true;
+				}
+			}
+			else
+				break;
+		}
+	}
 	void repopulate()
 	{
 		int live = -1;
@@ -637,12 +757,14 @@ public:
 	{
 		int cnt = 0;
 		for (int i = 0; i < zoo.size(); i++)
-			if (zoo[i].dead)
+			if (!zoo[i].dead)
 				cnt++;
-		if (cnt >= zoo.size() / 2)
+		if (cnt <= 1)
 		{
 			control = false;
 			generation++;
+			rank();
+			rejuvinate();
 			repopulate();
 			for (int i = 0; i < zoo.size(); i++)
 			{
@@ -741,11 +863,11 @@ public:
 };
 
 int main() {
-	srand(time(0));
+	srand(0);
 #ifdef _WIN32
 	SetConsoleOutputCP(CP_UTF8);
 #endif
-	board b(32, 64);
+	board b(32, 32);
 	while (true)
 		b.step();
 }
