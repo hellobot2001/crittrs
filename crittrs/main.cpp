@@ -310,16 +310,42 @@ public:
 		int rx = 0;
 		int ry = 0;
 		int attempts = 0;
-		while (attempts < 25)
+		int att = 0;
+		while (attempts < size * size * 4 && att < 500)
 		{
 			rx = rand() % ((2 * size) + 1);
 			ry = rand() % ((2 * size) + 1);
-			if (getNumEmpty(rx, ry) > 0 && getTile(rx, ry).ID == 0 && !getTile(rx, ry).fake)
+			if (getNumEmpty(rx, ry) < 9 && getTile(rx, ry).ID == 0 && !getTile(rx, ry).fake)
 			{
 				body[rx][ry].ID = (rand() % 11) + 1;
 				break;
 			}
-			attempts++;
+			if (getTile(rx, ry).ID == 0 && !getTile(rx, ry).fake)
+				attempts--;
+			else
+				attempts++;
+			att++;
+		}
+		if (att >= 500)
+		{
+			cout << "hey! growing is taking too long!" << endl;
+			int cnt = 0;
+			for (int i = 0; i < body.size(); i++)
+			{
+				for (int f = 0; f < body.size(); f++)
+					if (getTile(i, f).ID != 0)
+					{
+						cnt++; break;
+					}
+				if (cnt != 0)
+					break;
+			}
+			if (cnt == 0)
+			{
+				int rx = rand() % body.size();
+				int ry = rand() % body.size();
+				getTile(rx, ry).ID = (rand() % 11) + 1;
+			}
 		}
 	}
 	void regrow()
@@ -327,34 +353,42 @@ public:
 		int rx = 0;
 		int ry = 0;
 		int attempts = 0;
-		while (attempts < 25)
+		int att = 0;
+		while (attempts < size * size * 4 && att < 500)
 		{
 			rx = rand() % ((2 * size) + 1);
 			ry = rand() % ((2 * size) + 1);
-			if (getNumEmpty(rx, ry) > 0 && getTile(rx, ry).ID > 0 && !getTile(rx, ry).fake)
+			if (getTile(rx, ry).ID > 0 && !getTile(rx, ry).fake)
 			{
 				body[rx][ry].ID = (rand() % 11) + 1;
 				break;
 			}
 			attempts++;
+			att++;
 		}
+		if (att >= 500)
+			cout << "hey! regrowing is taking too long!" << endl;
 	}
 	void remove()
 	{
 		int rx = 0;
 		int ry = 0;
 		int attempts = 0;
-		while (attempts < 25)
+		int att = 0;
+		while (attempts < size * size * 4 && att < 500)
 		{
 			rx = rand() % ((2 * size) + 1);
 			ry = rand() % ((2 * size) + 1);
-			if (getNumEmpty(rx, ry) > 0 && getTile(rx, ry).ID > 0 && !getTile(rx, ry).fake)
+			if (getTile(rx, ry).ID > 0 && !getTile(rx, ry).fake)
 			{
 				body[rx][ry].ID = 0;
 				break;
 			}
 			attempts++;
+			att++;
 		}
+		if (att >= 500)
+			cout << "hey! removing is taking too long!" << endl;
 	}
 	void initialize()
 	{
@@ -365,11 +399,11 @@ public:
 	void jumble()
 	{
 		double fmut = max(1.0, (mut / max(1.0, size)));
-		if (rand() % (int)fmut == 0)
+		if (rand() % (int)(fmut * 1) == 0)
 			grow();
-		if (rand() % (int)fmut == 0)
-			regrow();
 		if (rand() % (int)(fmut * 2) == 0)
+			regrow();
+		if (rand() % (int)(fmut * 4) == 0)
 			remove();
 		if (rand() % (int)(fmut * 2) == 0)
 			sx += (rand() % 3) - 1;
@@ -636,6 +670,8 @@ public:
 	int cx, cy;
 
 	int ff = 0;
+	int tf = 0;
+
 	bool skip = false;
 	bool control = false;
 
@@ -749,9 +785,13 @@ public:
 	void repopulate()
 	{
 		int live = -1;
+		int cnt = 0;
 		for (int i = 0; i < zoo.size(); i++)
+		{
 			if (zoo[i].dead)
 				for (int f = live + 1; f < zoo.size(); f++)
+				{
+					cnt++;
 					if (!zoo[f].dead)
 					{
 						zoo[i] = zoo[f];
@@ -759,6 +799,10 @@ public:
 						live = f;
 						break;
 					}
+				}
+		}
+		if (cnt >= zoo.size() * zoo.size())
+			cout << "hey! repopulation is taking too long!" << endl;
 		for (int i = 0; i < zoo.size(); i++)
 		{
 			zoo[i].sx = max(0, min(size - 1, zoo[i].sx));
@@ -771,43 +815,6 @@ public:
 		for (int i = 0; i < zoo.size(); i++)
 			if (!zoo[i].dead)
 				cnt++;
-		if (cnt <= 1)
-		{
-			control = false;
-			generation++;
-			rank();
-			rejuvinate();
-			repopulate();
-			for (int i = 0; i < zoo.size(); i++)
-			{
-				zoo[i].x = zoo[i].sx;
-				zoo[i].y = zoo[i].sy;
-			}
-			ff--;
-			if (ff <= 0)
-			{
-				skip = false;
-				cout << "generation " << generation << endl;
-				if (query("display all crittrs? there are " + to_string(zoo.size()) + " of them."))
-				{
-					for (int i = 0; i < zoo.size(); i++)
-					{
-						zoo[i].print();
-					}
-				}
-				for (int i = 0; i < zoo.size(); i++)
-				{
-					zoo[i].age = 0;
-					zoo[i].kills = 0;
-					zoo[i].disttravelled = 0;
-				}
-				if (query("skip rendering of simulation for this generation?"))
-				{
-					skip = true;
-					ff = intquery("how many generations to skip?");
-				}
-			}
-		}
 		if (!control)
 		{
 			for (int i = 0; i < zoo.size(); i++)
@@ -838,6 +845,50 @@ public:
 				{
 					if (zoo[i].x == cx && zoo[i].y == cy)
 						zoo[i].print();
+				}
+			}
+		}
+		if (cnt <= 1)
+		{
+			control = false;
+			generation++;
+			rank();
+			rejuvinate();
+			repopulate();
+			for (int i = 0; i < zoo.size(); i++)
+			{
+				zoo[i].x = zoo[i].sx;
+				zoo[i].y = zoo[i].sy;
+			}
+			ff--;
+			if (ff > 0)
+			{
+				cout << ff << endl;
+			}
+			if (ff <= 0)
+			{
+				skip = false;
+				cout << "generation " << generation << endl;
+				if (query("display all crittrs? there are " + to_string(zoo.size()) + " of them."))
+				{
+					for (int i = 0; i < zoo.size(); i++)
+					{
+						zoo[i].print();
+					}
+				}
+				for (int i = 0; i < zoo.size(); i++)
+				{
+					zoo[i].hp = zoo[i].maxhp;
+					zoo[i].dead = false;
+					zoo[i].age = 0;
+					zoo[i].kills = 0;
+					zoo[i].disttravelled = 0;
+				}
+				if (query("skip rendering of simulation for this generation?"))
+				{
+					skip = true;
+					ff = intquery("how many generations to skip?");
+					tf = ff;
 				}
 			}
 		}
