@@ -1,6 +1,7 @@
 #include <iostream>
 #include <vector>
 #include <cmath>
+#include <string>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -34,7 +35,44 @@ public:
 10 - heart, +function+3 hp, +2 function, 2 energy consumption
 11 - brain, +1 function to muscle, eye, and stomach, 5 energy consumption
 */
-
+bool query()
+{
+	char out;
+	cout << "y/n: ";
+	cin >> out;
+	if (out == 'y')
+		return true;
+	else if (out == 'n')
+		return false;
+	else
+		return query();
+}
+string rgb(int r, int g, int b, string str)
+{
+	r = max(min(r, 255), 0);
+	g = max(min(g, 255), 0);
+	b = max(min(b, 255), 0);
+	return "\033[0;38;2;" + to_string(r) + ";" + to_string(g) + ";" + to_string(b) + "m" + str + "\033[m";
+}
+bool query(string arg)
+{
+	char out;
+	cout << arg << endl << "y/n: ";
+	cin >> out;
+	if (out == 'y')
+		return true;
+	else if (out == 'n')
+		return false;
+	else
+		return query();
+}
+int intquery(string arg)
+{
+	int out;
+	cout << arg << endl << "enter an integer: ";
+	cin >> out;
+	return out;
+}
 class crittr {
 public:
 	int x = 0;
@@ -47,20 +85,26 @@ public:
 	int hp = 10; //crittrs die at 0 hp
 	int maxhp = 10;
 	int regen = 0;
-	int energy = 20; //crittrs die at 0 energy
-	int max_energy = 20;
+	int energy = 200; //crittrs die at 0 energy
+	int max_energy = 200;
 	double sight = 1;
 	double armor = 0;
 	int deathDMG = 0;
 	int size = 2; //tiles from center, 0 = 1 tiles^2, 1 = 9 tiles^2, 2 = 25 tiles^2, etc...
 	double nrg_cons = 1; //energy consumed per step
 	bool dead = false;
-	const int mut = 16; //mutation chance, 1 = certain, higher = less likely
+	const int mut = 2; //mutation chance, 1 = certain, higher = less likely
 	int move = 0; //move progress, at 5 take one step
 	int cd = 0;
 	int mind = 0; //0 = hostile (hunt visible), 1 = passive (wander aimlessly), 2 = cowardly (flee from visible)
+
+	int r = rand() % 256;
+	int g = rand() % 256;
+	int b = rand() % 256;
 	
 	stats empty;
+
+	bool view = false;
 
 	vector<int> stomach = { 0 };
 	vector<vector<stats>> body;
@@ -87,8 +131,8 @@ public:
 		hp = 10;
 		maxhp = 10;
 		regen = 0;
-		energy = 20;
-		max_energy = 20;
+		energy = 200;
+		max_energy = 200;
 		sight = 1;
 		armor = 0;
 		deathDMG = 0;
@@ -113,8 +157,8 @@ public:
 		hp = 10;
 		maxhp = 10;
 		regen = 0;
-		energy = 20;
-		max_energy = 20;
+		energy = 200;
+		max_energy = 200;
 		sight = 1;
 		armor = 0;
 		deathDMG = 0;
@@ -225,7 +269,7 @@ public:
 				}
 				else if (getTile(i, f).ID == 5) // mover ~~
 				{
-					spd += 5 + getTile(i, f).function;
+					spd += 10 + getTile(i, f).function;
 					nrg_cons++;
 				}
 				else if (getTile(i, f).ID == 6) // stomach 66
@@ -233,19 +277,20 @@ public:
 					for (int e = 0; e < 1 + (getTile(i, f).function / 2); e++)
 						stomach.push_back(0);
 					spd--;
+					max_energy += 1;
 				}
 				else if (getTile(i, f).ID == 7) // eye ()
 				{
 					if (getNumEmpty(i, f) >= 3)
-						sight += 1 + (getTile(i, f).function / 2);
+						sight += 2 + (getTile(i, f).function);
 					else
-						sight += 0.5 + (getTile(i, f).function / 4);
+						sight += 1 + (getTile(i, f).function / 2);
 					spd--;
 					nrg_cons += 0.5;
 				}
 				else if (getTile(i, f).ID == 8) // fat ░░
 				{
-					max_energy += 10 + (2 * getTile(i, f).function);
+					max_energy += 1 + (2 * getTile(i, f).function);
 					spd -= 2;
 				}
 				else if (getTile(i, f).ID == 9) // muscle ▒▒
@@ -267,6 +312,7 @@ public:
 					nrg_cons++;
 				}
 		hp = maxhp;
+		energy = max_energy;
 	}
 	void grow()
 	{
@@ -338,6 +384,7 @@ public:
 	}
 	void print()
 	{
+		cout << "\033[2J\033[1;1H";
 		cout << "empty: '  ' flesh: '▓▓' bone: '██' spike: '^^' tooth: 'vv' mover: '~~' stomach: '66' eye: '()' fat: '░░' muscle: '▒▒' heart: '<3' brain: '@@'" << endl;
 		for (int i = 0; i < (2 * size) + 1; i++)
 		{
@@ -384,25 +431,141 @@ public:
 			cout << "this critter runs from others." << endl;
 		else
 			cout << "I have genuinely no clue what this crittr does, I didn't program this in." << endl;
+		if (view)
+			cout << "I saw something at (" << tx << ", " << ty << ")!" << endl;
+		else
+			cout << "Heading to (" << tx << ", " << ty << ")..." << endl;
+		cout << "hunger state: ";
+		for (int i = 0; i < stomach.size(); i++)
+			cout << stomach[i] << " ";
+		cout << endl;
+		char k; cin >> k;
 	}
-	void step(vector<crittr> zoo)
+	void hurt(int dmg)
 	{
-		if (energy = 0 || hp == 0)
+		if (dmg > 0)
+		{
+			cd = 5;
+			hp -= dmg;
+		}
+	}
+	void combat(vector<crittr>& zoo)
+	{
+		for(int i = 0; i < zoo.size(); i++)
+			if (zoo[i].x == tx && zoo[i].y == ty && !zoo[i].dead)
+			{
+				zoo[i].hurt(atk - zoo[i].armor);
+				hurt(zoo[i].def - armor);
+				if (zoo[i].hp <= 0)
+				{
+					hurt(zoo[i].deathDMG);
+					for (int f = 0; f < stomach.size(); f++)
+						stomach[f] = 5;
+				}
+			}
+	}
+	void walk(vector<crittr>& zoo, int size)
+	{
+		int dx[] = { -1, 1, 0, 0 };
+		int dy[] = { 0, 0, -1, 1 };
+		int bdx = tx - x;
+		int bdy = ty - y;
+		int bd = (bdx * bdx) + (bdy * bdy);
+		int min = -1;
+		int minv = -1;
+		int max = -1;
+		int maxv = -1;
+		for (int i = 0; i < 4; i++)
+		{
+			int rx = x + dx[i];
+			int ry = y + dy[i];
+			int rdx = tx - rx;
+			int rdy = ty - ry;
+			int rd = (rdx * rdx) + (rdy * rdy);
+			if (rx >= 0 && rx < size && ry >= 0 && ry < size)
+			{
+				if (rd < minv || (minv == -1 && bd > rd))
+				{
+					min = i;
+					minv = rd;
+				}
+				if (rd > maxv || (maxv == -1 && bd < rd))
+				{
+					max = i;
+					maxv = rd;
+				}
+			}
+		}
+		if (view && x + dx[min] == tx && y + dy[min] == ty)
+			combat(zoo);
+		else if (min >= 0 && (mind != 2 || !view))
+		{
+			x += dx[min];
+			y += dy[min];
+		}
+		else if (max >= 0)
+		{
+			x += dx[max];
+			y += dy[max];
+		}
+	}
+	void target(int size)
+	{
+		int mult = (rand() % 3) - 1;
+		int maxdist = max(0, ceil(spd / 5.0));
+		if (maxdist > 0)
+		{
+			tx = max(0, min(size, x + (mult * (rand() % maxdist))));
+			ty = max(0, min(size, y + (mult * (rand() % maxdist))));
+		}
+		else
+		{
+			tx = x;
+			ty = y;
+		}
+	}
+	void act(vector<crittr>& zoo, int size)
+	{
+		view = false;
+		for (int i = 0; i < zoo.size(); i++)
+		{
+			int dx = zoo[i].x - x;
+			int dy = zoo[i].y - y;
+			if ((dx * dx) + (dy * dy) <= sight * sight && !zoo[i].dead && (dx * dx) + (dy * dy) != 0)
+			{
+				if (mind != 1)
+				{
+					view = true;
+					tx = zoo[i].x; ty = zoo[i].y;
+				}
+			}
+		}
+		if (x == tx && y == ty && !view)
+		{
+			target(size);
+		}
+		walk(zoo, size);
+	}
+	void step(vector<crittr>& zoo, int size)
+	{
+		if (energy <= 0 || hp <= 0)
 			dead = true;
 		if (!dead)
 		{
 			energy -= nrg_cons;
 			for (int i = 0; i < stomach.size(); i++)
-				if (stomach[i] > 0)
+				if (stomach[i] > 0 && energy < max_energy)
 				{
 					stomach[i]--; 
 					if (energy <= max_energy - 5)
-						energy += 5;
+						energy += 20;
 					else
 						energy = max_energy;
 				}
 			move += max(0, spd);
-
+			for (int i = 0; i < move / 5; i++)
+				act(zoo, size);
+			move %= 5;
 			if (cd > 0)
 				cd--;
 			else
@@ -419,14 +582,43 @@ public:
 class board {
 public:
 	int size;
-
+	int generation = 0;
 	vector<crittr> zoo;
 
-	board(int s, int c)
+	int cx, cy;
+
+	int ff = 0;
+	bool skip = false;
+	bool control = false;
+
+	board(int s, int c) // s must be positive, c must be even
 	{
 		size = s;
+		cx = s / 2;
+		cy = s / 2;
 		for (int i = 0; i < c; i++)
+		{
 			zoo.push_back(crittr());
+		}
+		for (int i = 0; i < c; i++)
+		{
+			zoo[i].x = rand() % size;
+			zoo[i].y = rand() % size;
+			zoo[i].target(size);
+		}
+		cout << "generation " << generation << endl;
+		if (query("display all crittrs? there are " + to_string(zoo.size()) + " of them."))
+		{
+			for (int i = 0; i < zoo.size(); i++)
+			{
+				zoo[i].print();
+			}
+		}
+		if (query("skip rendering of simulation for this generation?"))
+		{
+			skip = true;
+			ff = intquery("how many generations to skip?");
+		}
 	}
 	void repopulate()
 	{
@@ -435,11 +627,116 @@ public:
 			if (zoo[i].dead)
 				for (int f = live + 1; f < zoo.size(); f++)
 					if (!zoo[f].dead)
+					{
 						zoo[i] = zoo[f];
+						live = f;
+						break;
+					}
 	}
 	void step()
 	{
-
+		int cnt = 0;
+		for (int i = 0; i < zoo.size(); i++)
+			if (zoo[i].dead)
+				cnt++;
+		if (cnt >= zoo.size() / 2)
+		{
+			control = false;
+			generation++;
+			repopulate();
+			for (int i = 0; i < zoo.size(); i++)
+			{
+				zoo[i].x = rand() % size;
+				zoo[i].y = rand() % size;
+			}
+			ff--;
+			if (ff <= 0)
+			{
+				skip = false;
+				cout << "generation " << generation << endl;
+				if (query("display all crittrs? there are " + to_string(zoo.size()) + " of them."))
+				{
+					for (int i = 0; i < zoo.size(); i++)
+					{
+						zoo[i].print();
+					}
+				}
+				if (query("skip rendering of simulation for this generation?"))
+				{
+					skip = true;
+					ff = intquery("how many generations to skip?");
+				}
+			}
+		}
+		if (!control)
+		{
+			for (int i = 0; i < zoo.size(); i++)
+				zoo[i].step(zoo, size);
+		}
+		if (!skip && ff <= 0)
+		{
+			print();
+			cout << "q to toggle crittr picker, wasd to move picker, e to pick crittr: ";
+			char k; cin >> k;
+			if (k == 'q')
+			{
+				control = !control;
+				cx = size / 2;
+				cy = size / 2;
+			}
+			else if (k == 'w' && cx > 0)
+				cx--;
+			else if (k == 's' && cx < size - 1)
+				cx++;
+			else if (k == 'a' && cy > 0)
+				cy--;
+			else if (k == 'd' && cy < size - 1)
+				cy++;
+			else if (k == 'e' && control)
+			{
+				for (int i = 0; i < zoo.size(); i++)
+				{
+					if (zoo[i].x == cx && zoo[i].y == cy)
+						zoo[i].print();
+				}
+			}
+		}
+	}
+	void print()
+	{
+		cout << "\033[2J\033[1;1H";
+		vector<vector<string>> out(size, vector<string>(size, "  "));
+		for (int i = 0; i < zoo.size(); i++)
+		{
+			if (!zoo[i].dead)
+			{
+				out[zoo[i].x][zoo[i].y] = rgb(zoo[i].r, zoo[i].g, zoo[i].b, "CT");
+			}
+			else if (out[zoo[i].x][zoo[i].y] == "  ")
+				out[zoo[i].x][zoo[i].y] = rgb(200, 200, 255, "XX");
+				
+		}
+		for (int i = 0; i < size + 1; i++)
+			cout << "██";
+		cout << " Y" << endl;
+		for (int i = 0; i < size; i++)
+		{
+			cout << "██";
+			for (int f = 0; f < size; f++)
+			{
+				if (!control || (i == cx && f == cy) || (i != cx && f != cy))
+					cout << out[i][f];
+				else if (i == cx)
+					cout << "==";
+				else if (f == cy)
+					cout << "||";
+			}
+			cout << "██" << endl;
+		}
+		cout << "X ";
+		for (int i = 1; i < size + 2; i++)
+			cout << "██";
+		cout << endl;
 	}
 };
 
@@ -448,18 +745,7 @@ int main() {
 #ifdef _WIN32
 	SetConsoleOutputCP(CP_UTF8);
 #endif
-	crittr c;
-	crittr c2;
-	c.print();
-	char k;
-	cin >> k;
-	c2.print();
-	cin >> k;
+	board b(32, 64);
 	while (true)
-	{
-		cout << "\033[2J\033[1;1H";
-		c2 = c2;
-		c2.print();
-		cin >> k;
-	}
+		b.step();
 }
