@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="crittrs/crittrs.vcxproj" />
+  <Project Path="crittrs/crittrs.vcxproj" Id="dad77254-b7e4-4123-b7ff-25527508ab27" />
 </Solution>
