@@ -38,7 +38,7 @@ public:
 bool query()
 {
 	char out;
-	cout << "y/n: ";
+	cout << endl << "y/n: ";
 	cin >> out;
 	if (out == 'y')
 		return true;
@@ -75,6 +75,9 @@ int intquery(string arg)
 }
 class crittr {
 public:
+	int generation = 0;
+	int sx = 0;
+	int sy = 0;
 	int x = 0;
 	int y = 0;
 	int tx;
@@ -85,12 +88,12 @@ public:
 	int hp = 10; //crittrs die at 0 hp
 	int maxhp = 10;
 	int regen = 0;
-	int energy = 200; //crittrs die at 0 energy
-	int max_energy = 200;
+	int energy = 40; //crittrs die at 0 energy
+	int max_energy = 40;
 	double sight = 1;
 	double armor = 0;
 	int deathDMG = 0;
-	int size = 2; //tiles from center, 0 = 1 tiles^2, 1 = 9 tiles^2, 2 = 25 tiles^2, etc...
+	int size = rand() % 5; //tiles from center, 0 = 1 tiles^2, 1 = 9 tiles^2, 2 = 25 tiles^2, etc...
 	double nrg_cons = 1; //energy consumed per step
 	bool dead = false;
 	const int mut = 2; //mutation chance, 1 = certain, higher = less likely
@@ -122,56 +125,28 @@ public:
 		initialize();
 		calcStats();
 	}
-	crittr(const crittr& other)
-	{
-		stomach = { 0 };
-		body = other.body;
-		jumble();
-		resetMods();
-		x = 0;
-		y = 0;
-		atk = 0;
-		def = 0;
-		spd = 5;
-		hp = 10;
-		maxhp = 10;
-		regen = 0;
-		energy = 200;
-		max_energy = 200;
-		sight = 1;
-		armor = 0;
-		deathDMG = 0;
-		size = 2;
-		nrg_cons = 1;
-		dead = false;
-		move = 0;
-		cd = 0;
-		age = 0;
-		fitness = 0;
-		kills = 0;
-		disttravelled = 0;
-		calcStats();
-	}
+	//crittr(const crittr& other)
+	//{
+	//	(*this) = other;
+	//}
 	void operator=(const crittr& other)
 	{
 		stomach = { 0 };
 		body = other.body;
-		jumble();
-		resetMods();
-		x = 0;
-		y = 0;
+		x = sx;
+		y = sy;
 		atk = 0;
 		def = 0;
 		spd = 5;
 		hp = 10;
 		maxhp = 10;
 		regen = 0;
-		energy = 200;
-		max_energy = 200;
+		energy = 40;
+		max_energy = 40;
 		sight = 1;
 		armor = 0;
 		deathDMG = 0;
-		size = 2;
+		size = other.size;
 		nrg_cons = 1;
 		dead = false;
 		move = 0;
@@ -180,6 +155,7 @@ public:
 		fitness = 0;
 		kills = 0;
 		disttravelled = 0;
+		jumble();
 		calcStats();
 	}
 	void setPos(int _x, int _y)
@@ -188,7 +164,7 @@ public:
 	}
 	stats& getTile(int i, int f)
 	{
-		if (i < 0 || i >= (2 * size) + 1 || f < 0 || f >= (2 * size) + 1)
+		if (i < 0 || i >= body.size() || f < 0 || f >= body.size())
 			return empty;
 		return body[i][f];
 	}
@@ -223,8 +199,10 @@ public:
 			}
 	}
 	void calcStats()
-	{
-		//1: structure and function pass
+	{ 
+		//1: clear current structure/function values
+		resetMods();
+		//2: structure and function pass
 		for (int i = 0; i < (2 * size) + 1; i++)
 			for (int f = 0; f < (2 * size) + 1; f++)
 				if (getTile(i, f).ID == 1)
@@ -249,7 +227,7 @@ public:
 							if (getTile(x, y).ID == 7 || getTile(x, y).ID == 9)
 								getTile(x, y).function++;
 				}
-		//2: main stats pass
+		//3: main stats pass
 		for (int i = 0; i < (2 * size) + 1; i++)
 			for (int f = 0; f < (2 * size) + 1; f++)
 				if (getTile(i, f).ID == 1) // flesh ▓▓
@@ -275,7 +253,7 @@ public:
 				else if (getTile(i, f).ID == 4) // tooth vv
 				{
 					if (getNumEmpty(i, f) >= 3)
-						atk += getTile(i, f).structure + 1;
+						atk += getTile(i, f).structure + 2;
 					else
 						deathDMG += 1;
 					spd--;
@@ -290,7 +268,7 @@ public:
 					for (int e = 0; e < 1 + (getTile(i, f).function / 2); e++)
 						stomach.push_back(0);
 					spd--;
-					max_energy += 1;
+					max_energy += 2;
 				}
 				else if (getTile(i, f).ID == 7) // eye ()
 				{
@@ -303,7 +281,7 @@ public:
 				}
 				else if (getTile(i, f).ID == 8) // fat ░░
 				{
-					max_energy += 1 + (2 * getTile(i, f).function);
+					max_energy += 5 + (2 * getTile(i, f).function);
 					spd -= 2;
 				}
 				else if (getTile(i, f).ID == 9) // muscle ▒▒
@@ -314,7 +292,7 @@ public:
 				}
 				else if (getTile(i, f).ID == 10) // heart <3
 				{
-					nrg_cons += 2;
+					nrg_cons++;
 					spd--;
 					maxhp += 3 + getTile(i, f).function;
 					regen++;
@@ -381,19 +359,46 @@ public:
 	void initialize()
 	{
 		body[size][size].ID = (rand() % 11) + 1;
-		for (int i = 0; i < (rand() % 10) + 2; i++)
+		for (int i = 0; i < (rand() % 10) + (size * 2); i++)
 			grow();
 	}
 	void jumble()
 	{
-		if (rand() % mut == 1)
+		if (rand() % mut == 0)
 			grow();
-		if (rand() % mut == 1)
+		if (rand() % mut == 0)
 			regrow();
-		if (rand() % (mut * 2) == 1)
+		if (rand() % (mut * 2) == 0)
 			remove();
-		if (rand() % (max(1, mut / 2)) == 1)
+		if (rand() % (mut * 2) == 0)
+			sx += (rand() % 3) - 1;
+		if (rand() % (mut * 2) == 0)
+			sy += (rand() % 3) - 1;
+		if (rand() % (mut * 4) == 0)
 			mind = rand() % 3;
+		if (rand() % (mut * 8) == 0)
+			size += (rand() % 3) - 1;
+		size = max(0, size);
+		if (body.size() > (2 * size) + 1)
+		{
+			vector<vector<stats>> newbody = vector<vector<stats>>((2 * size) + 1, vector<stats>((2 * size) + 1, stats()));
+			for (int i = 0; i < (2 * size) + 1; i++)
+			{
+				for (int f = 0; f < (2 * size) + 1; f++)
+					newbody[i][f] = body[i + 1][f + 1];
+			}
+			body = newbody;
+		}
+		else if ((2 * size) + 1 > body.size())
+		{
+			vector<vector<stats>> newbody = vector<vector<stats>>((2 * size) + 1, vector<stats>((2 * size) + 1, stats()));
+			for (int i = 0; i < body.size(); i++)
+			{
+				for (int f = 0; f < body.size(); f++)
+					newbody[i + 1][f + 1] = body[i][f];
+			}
+			body = newbody;
+		}
 	}
 	void print()
 	{
@@ -435,6 +440,7 @@ public:
 			}
 			cout << endl;
 		}
+		cout << "this crittr has an area of " << (4 * size * size) + (4 * size) + 1 << "." << endl;
 		cout << "attack: " << atk << endl << "defense: " << def << endl << "speed: " << spd << endl << "energy used per turn: " << nrg_cons << endl << "health: " << hp << "/" << maxhp << ", +" << regen << " in " << cd << " turns." << endl << "energy: " << energy << "/" << max_energy << endl;
 		if (mind == 0)
 			cout << "this crittr hunts others." << endl;
@@ -453,6 +459,7 @@ public:
 		for (int i = 0; i < stomach.size(); i++)
 			cout << stomach[i] << " ";
 		cout << endl << "fitness: " << fitness << ", due to an age of " << age << ", a kill count of " << kills << " and " << disttravelled << " tiles traveled." << endl;
+		cout << "I am from generation " << generation << "." << endl;
 		char k; cin >> k;
 	}
 	void hurt(int dmg)
@@ -639,8 +646,10 @@ public:
 		}
 		for (int i = 0; i < c; i++)
 		{
-			zoo[i].x = rand() % size;
-			zoo[i].y = rand() % size;
+			zoo[i].sx = rand() % size;
+			zoo[i].sy = rand() % size;
+			zoo[i].x = zoo[i].sx;
+			zoo[i].y = zoo[i].sy;
 			zoo[i].target(size);
 		}
 		cout << "generation " << generation << endl;
@@ -661,7 +670,7 @@ public:
 	{
 		for (int i = 0; i < zoo.size(); i++)
 		{
-			zoo[i].fitness = (zoo[i].disttravelled + zoo[i].age) * sqrt(1 + zoo[i].kills);
+			zoo[i].fitness = (sqrt(zoo[i].disttravelled) + zoo[i].age) * sqrt(1 + zoo[i].kills);
 			if (!zoo[i].dead)
 				zoo[i].fitness *= 2;
 		}
@@ -715,29 +724,22 @@ public:
 		}
 		for (int i = 0; i < zoo.size(); i++)
 		{
-			zoo[i].age = 0;
-			zoo[i].kills = 0;
 			zoo[i].hp = zoo[i].maxhp;
 			zoo[i].energy = zoo[i].max_energy;
 			zoo[i].dead = false;
-			zoo[i].disttravelled = 0;
 			zoo[i].stomach = vector<int>(zoo[i].stomach.size(), 0);
 			zoo[i].view = false;
 			zoo[i].target(size);
 		}
 		int cnt = 0;
-		for (int i = IDs.size() - 1; i >= 0; i--)
+		while (cnt < zoo.size() / 2)
 		{
-			if (cnt < zoo.size() / 2)
+			int ri = rand() % zoo.size();
+			if (rand() % zoo.size() <= ri)
 			{
-				if (rand() % 64 <= i)
-				{
-					cnt++;
-					zoo[IDs[i]].dead = true;
-				}
+				cnt++;
+				zoo[IDs[ri]].dead = true;
 			}
-			else
-				break;
 		}
 	}
 	void repopulate()
@@ -749,9 +751,15 @@ public:
 					if (!zoo[f].dead)
 					{
 						zoo[i] = zoo[f];
+						zoo[i].generation = generation;
 						live = f;
 						break;
 					}
+		for (int i = 0; i < zoo.size(); i++)
+		{
+			zoo[i].sx = max(0, min(size - 1, zoo[i].sx));
+			zoo[i].sy = max(0, min(size - 1, zoo[i].sy));
+		}
 	}
 	void step()
 	{
@@ -768,8 +776,8 @@ public:
 			repopulate();
 			for (int i = 0; i < zoo.size(); i++)
 			{
-				zoo[i].x = rand() % size;
-				zoo[i].y = rand() % size;
+				zoo[i].x = zoo[i].sx;
+				zoo[i].y = zoo[i].sy;
 			}
 			ff--;
 			if (ff <= 0)
@@ -782,6 +790,12 @@ public:
 					{
 						zoo[i].print();
 					}
+				}
+				for (int i = 0; i < zoo.size(); i++)
+				{
+					zoo[i].age = 0;
+					zoo[i].kills = 0;
+					zoo[i].disttravelled = 0;
 				}
 				if (query("skip rendering of simulation for this generation?"))
 				{
@@ -863,7 +877,7 @@ public:
 };
 
 int main() {
-	srand(0);
+	srand(time(0));
 #ifdef _WIN32
 	SetConsoleOutputCP(CP_UTF8);
 #endif
