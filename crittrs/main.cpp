@@ -891,14 +891,18 @@ public:
 			}
 			if (ff > 0)
 			{
+				double mult = 1;
+				if (tf == ff || tf == 0)
+					mult = 1 - pow(0.1, max(1, log10(ff) - 2.5));
+
 				if (tf == 0 && ff > 10)
 				{
-					tf = ff * 0.9;
+					tf = ff * mult;
 					df = ff - tf;
 				}
 				else if (tf == ff)
 				{
-					tf = tf * 0.9;
+					tf = tf * mult;
 					df = ff - tf;
 					if (df > 19)
 					cout << "gen " << generation << ", avg round length = " << tl / (double)df << endl;
@@ -955,7 +959,10 @@ public:
 };
 
 int main() {
-	srand(time(0));
+	int seed;
+	cout << "enter seed: ";
+	cin >> seed;
+	srand(seed);
 #ifdef _WIN32
 	SetConsoleOutputCP(CP_UTF8);
 #endif
