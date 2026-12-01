@@ -84,7 +84,7 @@ public:
 	int ty;
 	int atk = 0;
 	int def = 0;
-	int spd = 5;
+	int spd = 0;
 	int hp = 10; //crittrs die at 0 hp
 	int maxhp = 10;
 	int regen = 0;
@@ -114,7 +114,7 @@ public:
 
 	bool view = false;
 
-	vector<int> stomach = { 0 };
+	vector<int> stomach = { };
 	vector<vector<stats>> body;
 
 	crittr()
@@ -131,13 +131,13 @@ public:
 	//}
 	void operator=(const crittr& other)
 	{
-		stomach = { 0 };
+		stomach = { };
 		body = other.body;
 		x = sx;
 		y = sy;
 		atk = 0;
 		def = 0;
-		spd = 5;
+		spd = 0;
 		hp = 10;
 		maxhp = 10;
 		regen = 0;
@@ -466,7 +466,7 @@ public:
 	{
 		if (dmg > 0)
 		{
-			cd = 5;
+			cd = 2;
 			hp -= dmg;
 		}
 	}
@@ -476,7 +476,7 @@ public:
 			if (zoo[i].x == tx && zoo[i].y == ty && !zoo[i].dead)
 			{
 				zoo[i].hurt(atk - zoo[i].armor);
-				if (zoo[i].hp <= 0)
+				if (zoo[i].hp <= 0 && !zoo[i].dead)
 				{
 					hurt(zoo[i].deathDMG);
 					for (int f = 0; f < stomach.size(); f++)
@@ -486,11 +486,12 @@ public:
 							break;
 						}
 					kills++;
+					zoo[i].dead = true;
 				}
 				else
 				{
 					hurt(zoo[i].def - armor);
-					if (hp <= 0)
+					if (hp <= 0 && !dead)
 					{
 						zoo[i].hurt(deathDMG);
 						for (int f = 0; f < zoo[i].stomach.size(); f++)
@@ -500,6 +501,7 @@ public:
 								break;
 							}
 						zoo[i].kills++;
+						dead = true;
 					}
 				}
 			}
@@ -607,7 +609,8 @@ public:
 				}
 			move += max(0, spd);
 			for (int i = 0; i < move / 5; i++)
-				act(zoo, size);
+				if (!dead)
+					act(zoo, size);
 			move %= 5;
 			if (cd > 0)
 				cd--;
@@ -881,7 +884,7 @@ int main() {
 #ifdef _WIN32
 	SetConsoleOutputCP(CP_UTF8);
 #endif
-	board b(32, 32);
+	board b(32, 64);
 	while (true)
 		b.step();
 }
