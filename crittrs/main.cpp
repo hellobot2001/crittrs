@@ -676,9 +676,14 @@ public:
 
 	bool skip = false;
 	bool control = false;
+	bool out2 = false;
 
-	board(int s, int c) // s must be positive, c must be even
+	board(int s, int c, bool idk) // s must be positive, c must be even
 	{
+		int seed;
+		cout << "enter seed: ";
+		cin >> seed;
+		srand(seed);
 		size = s;
 		cx = s / 2;
 		cy = s / 2;
@@ -706,6 +711,24 @@ public:
 		{
 			skip = true;
 			ff = intquery("how many generations to skip?");
+		}
+	}
+	board(int s, int c) // s must be positive, c must be even
+	{
+		size = s;
+		cx = s / 2;
+		cy = s / 2;
+		for (int i = 0; i < c; i++)
+		{
+			zoo.push_back(crittr());
+		}
+		for (int i = 0; i < c; i++)
+		{
+			zoo[i].sx = rand() % size;
+			zoo[i].sy = rand() % size;
+			zoo[i].x = zoo[i].sx;
+			zoo[i].y = zoo[i].sy;
+			zoo[i].target(size);
 		}
 	}
 	void rank()
@@ -811,8 +834,9 @@ public:
 			zoo[i].sy = max(0, min(size - 1, zoo[i].sy));
 		}
 	}
-	void step()
+	bool step()
 	{
+		bool out = out2;
 		tl++;
 		int cnt = 0;
 		for (int i = 0; i < zoo.size(); i++)
@@ -826,7 +850,7 @@ public:
 		if (!skip && ff <= 0)
 		{
 			print();
-			cout << "q to toggle crittr picker, wasd to move picker, e to pick crittr: ";
+			cout << "q to toggle crittr picker, wasd to move picker, e to pick crittr, p to start again: ";
 			char k; cin >> k;
 			if (k == 'q')
 			{
@@ -850,6 +874,8 @@ public:
 						zoo[i].print();
 				}
 			}
+			else if (k == 'p')
+				out = true;
 		}
 		if (cnt <= 1)
 		{
@@ -888,6 +914,9 @@ public:
 					skip = true;
 					ff = intquery("how many generations to skip?");
 				}
+				else if (query("restart?"))
+					if (query("are you sure?"))
+						out = true;
 			}
 			if (ff > 0)
 			{
@@ -919,6 +948,7 @@ public:
 				}
 			}
 		}
+		return out;
 	}
 	void print()
 	{
@@ -959,14 +989,33 @@ public:
 };
 
 int main() {
-	int seed;
-	cout << "enter seed: ";
-	cin >> seed;
-	srand(seed);
 #ifdef _WIN32
 	SetConsoleOutputCP(CP_UTF8);
 #endif
-	board b(32, 64);
 	while (true)
-		b.step();
+	{
+		if (query("quickly simulate multiple instances?"))
+		{
+			int a = intquery("first seed ");
+			int bb = intquery("number of generations per instance ");
+			int c = intquery("number of instances ");
+			for (int i = a; i < a + c; i++)
+			{
+				cout << endl << "seed: " << a + i << endl;
+				board b(32, 64);
+				b.ff = bb + 1;
+				b.skip = true;
+				while (b.ff > 1)
+					if (b.step())
+						break;
+			}
+		}
+		else
+		{
+			board b(32, 64, true);
+			while (true)
+				if (b.step())
+					break;
+		}
+	}
 }
