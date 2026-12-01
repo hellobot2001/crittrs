@@ -96,7 +96,7 @@ public:
 	int size = rand() % 5; //tiles from center, 0 = 1 tiles^2, 1 = 9 tiles^2, 2 = 25 tiles^2, etc...
 	double nrg_cons = 1; //energy consumed per step
 	bool dead = false;
-	const int mut = 2; //mutation chance, 1 = certain, higher = less likely
+	const int mut = 10; //mutation chance, 1 = certain, higher = less likely
 	int move = 0; //move progress, at 5 take one step
 	int cd = 0;
 	int mind = 0; //0 = hostile (hunt visible), 1 = passive (wander aimlessly), 2 = cowardly (flee from visible)
@@ -364,19 +364,20 @@ public:
 	}
 	void jumble()
 	{
-		if (rand() % mut == 0)
+		double fmut = max(1.0, (mut / max(1.0, size)));
+		if (rand() % (int)fmut == 0)
 			grow();
-		if (rand() % mut == 0)
+		if (rand() % (int)fmut == 0)
 			regrow();
-		if (rand() % (mut * 2) == 0)
+		if (rand() % (int)(fmut * 2) == 0)
 			remove();
-		if (rand() % (mut * 2) == 0)
+		if (rand() % (int)(fmut * 2) == 0)
 			sx += (rand() % 3) - 1;
-		if (rand() % (mut * 2) == 0)
+		if (rand() % (int)(fmut * 2) == 0)
 			sy += (rand() % 3) - 1;
-		if (rand() % (mut * 4) == 0)
+		if (rand() % (int)(fmut * 4) == 0)
 			mind = rand() % 3;
-		if (rand() % (mut * 8) == 0)
+		if (rand() % (int)(fmut * 8) == 0)
 			size += (rand() % 3) - 1;
 		size = max(0, size);
 		if (body.size() > (2 * size) + 1)
