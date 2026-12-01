@@ -664,6 +664,7 @@ public:
 class board {
 public:
 	int size;
+	int seed;
 	int generation = 0;
 	vector<crittr> zoo;
 
@@ -672,15 +673,19 @@ public:
 	int ff = 0;
 	int tf = 0;
 	int df = 0;
+	int mf = 0;
+
 	int tl = 0;
+	int tk = 0;
+	int td = 0;
 
 	bool skip = false;
 	bool control = false;
 	bool out2 = false;
+	bool pmult = true;
 
 	board(int s, int c, bool idk) // s must be positive, c must be even
 	{
-		int seed;
 		cout << "enter seed: ";
 		cin >> seed;
 		srand(seed);
@@ -890,6 +895,16 @@ public:
 				zoo[i].y = zoo[i].sy;
 			}
 			ff--;
+			for (int i = 0; i < zoo.size(); i++)
+			{
+				tk += zoo[i].kills;
+				td += zoo[i].disttravelled;
+				zoo[i].hp = zoo[i].maxhp;
+				zoo[i].dead = false;
+				zoo[i].age = 0;
+				zoo[i].kills = 0;
+				zoo[i].disttravelled = 0;
+			}
 			if (ff <= 0)
 			{
 				skip = false;
@@ -901,18 +916,11 @@ public:
 						zoo[i].print();
 					}
 				}
-				for (int i = 0; i < zoo.size(); i++)
-				{
-					zoo[i].hp = zoo[i].maxhp;
-					zoo[i].dead = false;
-					zoo[i].age = 0;
-					zoo[i].kills = 0;
-					zoo[i].disttravelled = 0;
-				}
 				if (query("skip rendering of simulation for this generation?"))
 				{
 					skip = true;
 					ff = intquery("how many generations to skip?");
+					mf = ff;
 				}
 				else if (query("restart?"))
 					if (query("are you sure?"))
@@ -933,18 +941,8 @@ public:
 				{
 					tf = tf * mult;
 					df = ff - tf;
-					if (df > 19)
-					cout << "gen " << generation << ", avg round length = " << tl / (double)df << endl;
-					tl = 0;
-				}
-				
-				for (int i = 0; i < zoo.size(); i++)
-				{
-					zoo[i].hp = zoo[i].maxhp;
-					zoo[i].dead = false;
-					zoo[i].age = 0;
-					zoo[i].kills = 0;
-					zoo[i].disttravelled = 0;
+					if (df > 19 && pmult)
+					cout << endl << "seed " << seed << " gen " << generation << endl << rgb(255, 0, 0, "avg round length = ") << tl / (double)generation << endl << rgb(0, 255, 0, "avg kills = ") << tk / (double)generation << endl << rgb(0, 0, 255, "avg dist traveled = ") << td / (double)generation << endl;
 				}
 			}
 		}
@@ -1001,13 +999,17 @@ int main() {
 			int c = intquery("number of instances ");
 			for (int i = a; i < a + c; i++)
 			{
-				cout << endl << "seed: " << a + i << endl;
+				cout << endl << endl << "seed: " << i << endl << endl;
 				board b(32, 64);
+				b.seed = i;
 				b.ff = bb + 1;
+				b.pmult = false;
 				b.skip = true;
 				while (b.ff > 1)
 					if (b.step())
 						break;
+				cout << endl << "seed " << b.seed << " gen " << b.generation << endl << rgb(255, 0, 0, "avg round length = ") << b.tl / (double)b.generation << endl << rgb(0, 255, 0, "avg kills = ") << b.tk / (double)b.generation << endl << rgb(0, 0, 255, "avg dist traveled = ") << b.td / (double)b.generation << endl;
+
 			}
 		}
 		else
