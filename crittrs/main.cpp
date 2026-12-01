@@ -88,8 +88,8 @@ public:
 	int hp = 10; //crittrs die at 0 hp
 	int maxhp = 10;
 	int regen = 0;
-	int energy = 40; //crittrs die at 0 energy
-	int max_energy = 40;
+	int energy = 40 * (size + 1); //crittrs die at 0 energy
+	int max_energy = 40 * (size + 1);
 	double sight = 1;
 	double armor = 0;
 	int deathDMG = 0;
@@ -141,8 +141,8 @@ public:
 		hp = 10;
 		maxhp = 10;
 		regen = 0;
-		energy = 40;
-		max_energy = 40;
+		energy = 40 * (size + 1);
+		max_energy = 40 * (size + 1);
 		sight = 1;
 		armor = 0;
 		deathDMG = 0;
@@ -1008,7 +1008,7 @@ int main() {
 				while (b.ff > 1)
 					if (b.step())
 						break;
-				cout << endl << "seed " << b.seed << " gen " << 1000 << endl << rgb(255, 0, 0, "avg round length = ") << b.tl / 1000.0 << endl << rgb(0, 255, 0, "avg kills = ") << b.tk / 1000.0 << endl << rgb(0, 0, 255, "avg dist traveled = ") << b.td / 1000.0 << endl;
+				cout << endl << "seed " << b.seed << " gen " << bb << endl << rgb(255, 0, 0, "avg round length = ") << b.tl / (double)bb << endl << rgb(0, 255, 0, "avg kills = ") << b.tk / (double)bb << endl << rgb(0, 0, 255, "avg dist traveled = ") << b.td / (double)bb << endl;
 
 			}
 		}
