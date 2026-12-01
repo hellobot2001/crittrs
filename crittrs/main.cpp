@@ -671,6 +671,8 @@ public:
 
 	int ff = 0;
 	int tf = 0;
+	int df = 0;
+	int tl = 0;
 
 	bool skip = false;
 	bool control = false;
@@ -811,6 +813,7 @@ public:
 	}
 	void step()
 	{
+		tl++;
 		int cnt = 0;
 		for (int i = 0; i < zoo.size(); i++)
 			if (!zoo[i].dead)
@@ -861,10 +864,6 @@ public:
 				zoo[i].y = zoo[i].sy;
 			}
 			ff--;
-			if (ff > 0)
-			{
-				cout << ff << endl;
-			}
 			if (ff <= 0)
 			{
 				skip = false;
@@ -888,7 +887,31 @@ public:
 				{
 					skip = true;
 					ff = intquery("how many generations to skip?");
-					tf = ff;
+				}
+			}
+			if (ff > 0)
+			{
+				if (tf == 0 && ff > 10)
+				{
+					tf = ff * 0.9;
+					df = ff - tf;
+				}
+				else if (tf == ff)
+				{
+					tf = tf * 0.9;
+					df = ff - tf;
+					if (df > 19)
+					cout << "gen " << generation << ", avg round length = " << tl / (double)df << endl;
+					tl = 0;
+				}
+				
+				for (int i = 0; i < zoo.size(); i++)
+				{
+					zoo[i].hp = zoo[i].maxhp;
+					zoo[i].dead = false;
+					zoo[i].age = 0;
+					zoo[i].kills = 0;
+					zoo[i].disttravelled = 0;
 				}
 			}
 		}
